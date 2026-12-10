@@ -1,3 +1,12 @@
+# `ai20k-hardsel-optimal` — Cold-Start Active Learning trên BDD100K (`CB-Strat-QBC-Div` + Colab)
+
+[![Open Resume Train in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/05_resume_train_colab.ipynb) **Train tiếp theo từng chặng (`05_resume_train_colab.ipynb`)** · [![Open All-in-One in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/00_all_in_one_colab.ipynb) **All-in-One (`00_all_in_one_colab.ipynb`)**
+
+- Repo **Public** (`main`) — mở link Google Colab 1-click trên mọi tài khoản **không cần GitHub token**.
+- Hướng dẫn chi tiết Google Colab: [README_COLAB.md](README_COLAB.md) · Báo cáo v3 (`CB-Strat-QBC-Div`): [docs/analysis/REPORT_v3.md](docs/analysis/REPORT_v3.md).
+
+---
+
 # v2: chọn ảnh khó bằng ủy ban detector pretrain (bối cảnh không có nhãn)
 
 Bắt đầu ngày 2026-12-07, kế thừa hạ tầng của `../v1/` (xem `../v1/ARCHIVED.md`).
