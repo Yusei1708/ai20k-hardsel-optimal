@@ -3,7 +3,15 @@
 [![Open Resume Train in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/05_resume_train_colab.ipynb) **Train tiếp theo từng chặng (`05_resume_train_colab.ipynb`)** · [![Open All-in-One in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/00_all_in_one_colab.ipynb) **All-in-One (`00_all_in_one_colab.ipynb`)**
 
 - Repo **Public** (`main`) — mở link Google Colab 1-click trên mọi tài khoản **không cần GitHub token**.
-- Hướng dẫn chi tiết Google Colab: [README_COLAB.md](README_COLAB.md) · Báo cáo v3 (`CB-Strat-QBC-Div`): [docs/analysis/REPORT_v3.md](docs/analysis/REPORT_v3.md).
+- Hướng dẫn chi tiết Google Colab: [README_COLAB.md](README_COLAB.md) · Báo cáo chính thức & biểu đồ: [docs/analysis/REPORT_v3.md](docs/analysis/REPORT_v3.md).
+
+### Kết quả chính thức (`RF-DETR-M @ 576px`, 20/20 epoch, Test `T` 7.943 ảnh, 10 lớp)
+
+| Phương pháp chọn 10.000 ảnh | `mAP@[.5:.95]` trên `T` | `AP50` | Ảnh đêm (chuẩn `T = 39,3%`) | Tổng box GT cần gán nhãn | Chênh vs `RND` TB |
+|---|---:|---:|---:|---:|---:|
+| `RND@10k` (TB 3 seed `s0–s2`) | `0,2755` | — | `40,48%` | `183.379` | — |
+| `CMT-DIV@10k` (TB `s0–s1` / tốt nhất `s0`) | `0,2799` / `0,2812` | — | `18,75%` | `237.558` | `+0,44 pp` / `+0,57 pp` |
+| **`CB-Strat-QBC-Div@10k` (Ours)** | **`0,2860`** | **`0,5142`** | **`38,70%`** | **`223.014` (`-6,12%` vs `CMT-DIV`)** | **`+1,05 pp` (`+0,48 pp` vs `CMT-DIV-s0`)** |
 
 ---
 
