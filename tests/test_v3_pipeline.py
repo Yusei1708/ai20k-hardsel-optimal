@@ -226,9 +226,9 @@ def test_colab_utils_and_notebooks_clean(tmp_path):
     assert not (dest / "train" / "b.jpg").exists()
     assert (dest / "val" / "c.jpg").read_bytes() == b"imgC"
 
-    # Validate all 6 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
+    # Validate all 7 Colab notebooks: valid JSON, valid Python syntax, zero leaked tokens
     nbs = sorted(Path("notebooks").glob("*.ipynb"))
-    assert len(nbs) == 6
+    assert len(nbs) == 7
     for nb_path in nbs:
         raw = nb_path.read_text(encoding="utf-8")
         assert "ghp_" not in raw, f"Token leaked in {nb_path}"
@@ -831,6 +831,33 @@ def test_resume_train_notebook_requirements():
         "yusei_results_final_",
     ):
         assert req in code_src, f"Missing {req} in 05_resume_train_colab.ipynb"
+
+
+def test_validate_100pct_notebook_requirements():
+    nb_path = Path("notebooks/06_validate_100pct_colab.ipynb")
+    assert nb_path.exists()
+    raw = nb_path.read_text(encoding="utf-8")
+    assert "ghp_" not in raw
+    assert "git commit" not in raw
+    assert "git push" not in raw
+    assert "wget " not in raw
+    assert "nguyendinhphu2004" not in raw
+
+    data = json.loads(raw)
+    assert data["nbformat"] == 4
+    code_src = "\n".join("".join(c["source"]) for c in data["cells"] if c["cell_type"] == "code")
+    for req in (
+        "TASK_MODE",
+        "1_train_rnd_s0_and_bootstrap",
+        "2_train_ours_seed1_and_bootstrap",
+        "3_bootstrap_only",
+        "40_compare_eval.py",
+        "MAX_EPOCHS_THIS_SESSION = 5",
+        "--max-session-epochs",
+        "ok_codes=(0, 42)",
+        "yusei_results_100pct_bootstrap.zip",
+    ):
+        assert req in code_src, f"Missing {req} in 06_validate_100pct_colab.ipynb"
 
 
 def test_session_epoch_tracker_and_run_context_paused(tmp_path):

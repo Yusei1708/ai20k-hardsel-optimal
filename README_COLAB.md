@@ -2,10 +2,11 @@
 
 Repo **Public** chính thức (`https://github.com/Yusei1708/ai20k-hardsel-optimal`, nhánh **`main`**) chứa toàn bộ pipeline **CB-Strat-QBC-Div** (`selections_v3/`) và hỗ trợ **mở 1-click trên Google Colab mà KHÔNG cần GitHub token**.
 
-## 🌟 Hai notebook chính khuyên dùng
+## 🌟 Các notebook chính khuyên dùng
 
 | Notebook | Chức năng | Mở ngay trên Colab (không cần token) |
 |---|---|---|
+| [`06_validate_100pct_colab.ipynb`](notebooks/06_validate_100pct_colab.ipynb) | **Kiểm chứng 100% thống kê**: train `RND-s0` (chia chặng 5 ep) / `Seed 1` & tự chạy **Paired Bootstrap 1.000×** + biểu đồ Night / Rare / Small, xuất `yusei_results_100pct_bootstrap.zip` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/06_validate_100pct_colab.ipynb) |
 | [`05_resume_train_colab.ipynb`](notebooks/05_resume_train_colab.ipynb) | **Train tiếp theo từng chặng (`MAX_EPOCHS_THIS_SESSION = 5`)** & hỗ trợ Shared Drive (Editor). Tự động resume tới **20/20 epoch**, chấm lại `T` và **chỉ tải `yusei_results_final_20ep.zip` khi hoàn tất** | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/05_resume_train_colab.ipynb) |
 | [`00_all_in_one_colab.ipynb`](notebooks/00_all_in_one_colab.ipynb) | **Chạy trọn gói từ Bước 1 → Bước 4**, tự tách 2 venv (`select` & `rfdetr`), tự sao lưu/resume trên Drive, đóng gói `yusei_results_bundle.zip` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/00_all_in_one_colab.ipynb) |
 

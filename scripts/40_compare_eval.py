@@ -90,18 +90,28 @@ def _map_at_indices(ev, orig_eval_imgs: list, orig_params_eval, boot_idx: np.nda
     A0 = len(orig_params_eval.areaRng)
     I0 = len(orig_params_eval.imgIds)
     n_b = len(boot_idx)
-    new_eval_imgs = [None] * (K0 * A0 * n_b)
+    # Only areaRng[0] ('all') and maxDets[-1] (100) are needed for mAP@[.5:.95]; slicing a0=0
+    # and keeping maxDets single-element makes COCOeval.accumulate() ~12x faster with bit-exact output.
+    new_eval_imgs = [None] * (K0 * n_b)
     for k0 in range(K0):
-        for a0 in range(A0):
-            src_base = (k0 * A0 + a0) * I0
-            dst_base = (k0 * A0 + a0) * n_b
-            for pos, idx in enumerate(boot_idx):
-                new_eval_imgs[dst_base + pos] = orig_eval_imgs[src_base + int(idx)]
+        src_base = (k0 * A0) * I0
+        dst_base = k0 * n_b
+        for pos, idx in enumerate(boot_idx):
+            new_eval_imgs[dst_base + pos] = orig_eval_imgs[src_base + int(idx)]
 
     ev.evalImgs = new_eval_imgs
     fake_ids = list(range(n_b))
     ev.params.imgIds = fake_ids
     ev._paramsEval.imgIds = fake_ids
+    all_rng = [orig_params_eval.areaRng[0]]
+    all_lbl = [orig_params_eval.areaRngLbl[0]]
+    max_d = [orig_params_eval.maxDets[-1]]
+    ev.params.areaRng = all_rng
+    ev._paramsEval.areaRng = all_rng
+    ev.params.areaRngLbl = all_lbl
+    ev._paramsEval.areaRngLbl = all_lbl
+    ev.params.maxDets = max_d
+    ev._paramsEval.maxDets = max_d
     with contextlib.redirect_stdout(io.StringIO()):
         ev.accumulate()
     p = ev.eval["precision"][:, :, :, 0, -1]
@@ -116,6 +126,7 @@ def paired_bootstrap_coco_map(
     img_ids: Sequence[str],
     n_boot: int = 1000,
     seed: int = 0,
+    progress_label: str | None = None,
 ) -> dict[str, dict[str, float]]:
     """Paired bootstrap over ``img_ids`` comparing each candidate vs baseline on exact COCO mAP."""
     ev_base = _build_coco_eval(coco_json, baseline_cache, img_ids)
@@ -136,12 +147,16 @@ def paired_bootstrap_coco_map(
     n_imgs = len(base_orig_pe.imgIds)
     rng = np.random.default_rng(seed)
     deltas: dict[str, np.ndarray] = {name: np.empty(n_boot, dtype=np.float64) for name in candidate_caches}
+    step = max(1, n_boot // 5)
+    tag = f" ({progress_label})" if progress_label else ""
     for b in range(n_boot):
         boot_idx = rng.integers(0, n_imgs, size=n_imgs)
         base_map = _map_at_indices(ev_base, base_orig_imgs, base_orig_pe, boot_idx)
         for name in candidate_caches:
             cand_map = _map_at_indices(evs[name], orig_imgs[name], orig_pes[name], boot_idx)
             deltas[name][b] = (cand_map - base_map) * 100.0  # percentage points
+        if (b + 1) % step == 0 or (b + 1) == n_boot:
+            print(f"  [bootstrap{tag}] {b + 1}/{n_boot}", flush=True)
 
     out: dict[str, dict[str, float]] = {}
     for name, d in deltas.items():
@@ -262,30 +277,60 @@ def main() -> None:
             base_ids,
             n_boot=args.n_boot,
             seed=args.seed,
+            progress_label="overall",
         )
+        boot_night: dict[str, dict[str, float]] = {}
+        if slice_ids["night"]:
+            boot_night = paired_bootstrap_coco_map(
+                coco_json,
+                caches[base_name],
+                {k: caches[k] for k in cand_map},
+                slice_ids["night"],
+                n_boot=args.n_boot,
+                seed=args.seed + 1,
+                progress_label="night",
+            )
 
         out_dir = Path(args.out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        payload = {"baseline": base_name, "summary": summary, "paired_bootstrap_vs_baseline": boot}
+        payload = {
+            "baseline": base_name,
+            "summary": summary,
+            "paired_bootstrap_vs_baseline": boot,
+            "paired_bootstrap_night_vs_baseline": boot_night,
+        }
         (out_dir / "comparison_summary.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
         _plot_charts(summary, out_dir)
 
         lines = [
-            f"# Evaluation Comparison on Split `{args.split}` (Baseline: `{base_name}`)",
+            f"# Evaluation Comparison on Split `{args.split}` (Baseline: `{base_name}`, n_boot={args.n_boot})",
             "",
-            "| Model / Selection | mAP@[.5:.95] | AP50 | AP_small | AP_rare | Night mAP | Rain/Snow mAP | Δ vs Base (pp) | 95% Boot CI |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "| Model / Selection | mAP@[.5:.95] | AP50 | AP_small | AP_rare | Night mAP | Rain/Snow mAP | Δ vs Base (pp) | 95% Boot CI | p(Δ≤0) | Night 95% CI |",
+            "|---|---|---|---|---|---|---|---|---|---|---|",
         ]
         for name, s in summary.items():
             ov = s["overall"]
             sl = s["slices"]
             b = boot.get(name)
+            bn = boot_night.get(name)
             delta_s = f"{(ov['mAP'] - summary[base_name]['overall']['mAP']) * 100:+.2f}" if name != base_name else "0.00"
             ci_s = f"[{b['ci95_lo_pp']:+.2f}, {b['ci95_hi_pp']:+.2f}]" if b else "—"
+            p_s = f"{b['p_le_0']:.4f}" if b else "—"
+            cin_s = f"[{bn['ci95_lo_pp']:+.2f}, {bn['ci95_hi_pp']:+.2f}]" if bn else "—"
             lines.append(
                 f"| `{name}` | {ov['mAP']:.4f} | {ov['AP50']:.4f} | {ov['AP_small']:.4f} | {ov['AP_rare']:.4f} | "
                 f"{sl.get('night', {}).get('mAP', float('nan')):.4f} | "
-                f"{sl.get('rainy_snowy', {}).get('mAP', float('nan')):.4f} | {delta_s} | {ci_s} |"
+                f"{sl.get('rainy_snowy', {}).get('mAP', float('nan')):.4f} | {delta_s} | {ci_s} | {p_s} | {cin_s} |"
+            )
+        lines.append("")
+        lines.append("### Statistical Significance Verdict (α = 0.05)")
+        for cname, b in boot.items():
+            sig = "**Statistically significant (CI95 > 0, α=0.05)** — Đạt ý nghĩa thống kê" if b["ci_gt_0"] else "Not significant at α=0.05 (CI95 crosses 0)"
+            bn = boot_night.get(cname)
+            night_txt = f" | Night CI95: [{bn['ci95_lo_pp']:+.2f}, {bn['ci95_hi_pp']:+.2f}] pp" if bn else ""
+            lines.append(
+                f"- `{cname}` vs `{base_name}`: mean Δ = {b['delta_mean_pp']:+.2f} pp, "
+                f"CI95 = [{b['ci95_lo_pp']:+.2f}, {b['ci95_hi_pp']:+.2f}] pp, p(Δ≤0) = {b['p_le_0']:.4f}{night_txt} → {sig}"
             )
         md_text = "\n".join(lines) + "\n"
         (out_dir / "comparison_table.md").write_text(md_text, encoding="utf-8")
