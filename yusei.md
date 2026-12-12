@@ -5,15 +5,17 @@
 
 ---
 
-## 1. Tóm tắt Kết quả Chính thức (20/20 Epoch)
+## 1. Tóm tắt Kết quả Chính thức (20/20 Epoch + 1.000× Paired Bootstrap)
 
-| Chỉ số đánh giá | `RND@10k` (TB 3 seed) | `CMT-DIV@10k` (v2 tốt nhất / TB) | **`CB-Strat-QBC-Div@10k` (Của tôi)** | Vượt trội của phương pháp mới |
-|---|---:|---:|---:|---|
-| **Test `T` `mAP@[.5:.95]` (10 lớp)** | `0,2755` | `0,2812` / `0,2799` | **`0,2860`** | **`+1,05 pp`** (`+3,82%`) vs RND · **`+0,48 pp`** vs CMT-DIV-s0 |
-| **Val `V` EMA đỉnh (`eval_max_dets=500`)** | `0,2966` (`RND-s0`) | — | **`0,3220`** (epoch 17) | **`+2,54 pp`** (`+8,56%` tương đối) |
-| **Tỷ lệ ảnh ban đêm** *(đích `T = 39,33%`)* | `40,48%` | `18,75%` *(lệch miền nặng)* | **`38,70%`** | Khớp sát phân phối tập Test `T` (`-0,63 pp`) |
-| **Tổng số box GT phải gán nhãn** | `183.379` | `237.558` | **`223.014`** | **Giảm `-6,12%`** (`-14.544` box) so với `CMT-DIV` |
-| **Số lượng lớp hiếm (`rider` / `bicycle` / `motorcycle` / `train`)** | `640` / `1.022` / `404` / `19,3` | `1.305` / `2.094` / `835` / `21` | **`1.920` / `3.016` / `1.098` / `39`** | Gấp **`2,0× – 3,0×`** `RND` · **`+31%` đến `+86%`** vs `CMT-DIV` |
+| Chỉ số đánh giá | `RND-s0` *(Colab đối chứng)* | `RND@10k` *(v2 TB 3 seed)* | `CMT-DIV@10k` *(v2 tốt nhất / TB)* | **`CB-Strat-QBC-Div@10k` (Của tôi)** | Vượt trội của phương pháp mới |
+|---|---:|---:|---:|---:|---|
+| **Test `T` `mAP@[.5:.95]` (10 lớp)** | `0,2753` | `0,2755` | `0,2812` / `0,2799` | **`0,2860`** | **`+1,07 pp`** (`+3,89%`) vs RND-s0 · **`+0,48 pp`** vs CMT-DIV-s0 |
+| **Paired Bootstrap 1.000× (`95% CI`, `p`)** | gốc | — | — | **`CI = [+0,73, +1,39] pp`** | **`p(Δ≤0) = 0,0000`** *(Đạt ý nghĩa thống kê tuyệt đối)* |
+| **Test `T` `AP50` / `AP_small` / `AP_rare`** | `0,5006` / `0,0903` / `0,1703` | — | — | **`0,5142` / `0,0971` / `0,1828`** | **`+1,36 pp` / `+7,56%` / `+7,39%`** |
+| **Lát cắt `Night` / `Daytime` / `Dense 10%`** | `0,2519` / `0,2873` / `0,2448` | — | — | **`0,2572` / `0,2988` / `0,2552`** | **Thắng 4/4 lát cắt miền** (`Night` `p = 0,0580`) |
+| **Val `V` EMA đỉnh (`eval_max_dets=500`)** | `0,2921` (ep 9) | `0,2966` (`RND-s0` v2) | — | **`0,3220`** (ep 17) | **`+2,99 pp`** vs RND-s0 Colab · **`+2,54 pp`** vs v2 |
+| **Tỷ lệ ảnh ban đêm** *(đích `T = 39,33%`)* | `40,48%` *(TB)* | `40,48%` | `18,75%` *(lệch miền nặng)* | **`38,70%`** | Khớp sát phân phối tập Test `T` (`-0,63 pp`) |
+| **Tổng số box GT phải gán nhãn** | `182.366` | `183.379` | `237.558` | **`223.014`** | **Giảm `-6,12%`** (`-14.544` box) so với `CMT-DIV` |
 
 ---
 
@@ -53,16 +55,12 @@ Toàn bộ phần chạy GPU được đóng gói thành các notebook 1-click k
   - Hỗ trợ cờ `--max-session-epochs` và `--out-dir` trong [`scripts/10_train.py`](scripts/10_train.py) + [`src/hardsel/models/rfdetr_adapter.py`](src/hardsel/models/rfdetr_adapter.py), dừng sạch sau mỗi 5 epoch với mã thoát `42`, ghi `status: "paused"` trong `RunContext` ([`src/hardsel/utils/run.py`](src/hardsel/utils/run.py)), tự dọn periodic checkpoint cũ (`prune_old_periodic_ckpts`) và **giữ nguyên lịch `EPOCHS = 20, LR_DROP = 15`** không bị sai lệch LR schedule.
   - Ngăn chặn skip nhầm phiên dở dang bằng `is_train_run_complete(...)` và `is_eval_cache_fresh(...)` trong [`scripts/cloud/colab/colab_utils.py`](scripts/cloud/colab/colab_utils.py).
 
-### Diễn biến 5 chặng Train thực tế trên Colab Tesla T4 (`cb-strat-qbc-div_10000`, `seed=0`)
+### Diễn biến 2 mô hình đối chứng 20/20 Epoch trên Colab Tesla T4 (`seed=0`)
 
-| Chặng | Run ID | Epoch | Trạng thái | Kết quả ghi nhận |
-|---|---|---|---|---|
-| 1 | `20261210-113520_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0` | 1 → 2 | Ngắt kết nối | Val EMA ep 0 = `0,2764`, ep 1 = `0,2868` |
-| 2 | `20261210-134153_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0` | 3 → 7 | `paused 7/20ep` | Best EMA `0,3059` (ep 5) · 5.880,2 s |
-| 3 | `20261210-152838_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0` | 8 → 12 | `paused 12/20ep` | Best EMA `0,3104` (ep 9) · 5.799,3 s |
-| 4 | `20261210-170903_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0` | 13 → 15 | Ngắt cuối ep 15 | Best EMA `0,3201` (ep 14) |
-| 5 | `20261211-011947_train_ds_rfdetr_m-cb-strat-qbc-div_10000-colab-s0` | 16 → 20 | **`ok` (20/20)** | **Best EMA `0,3220` (ep 17)** · `eval_V = 0,2882` · 5.665,2 s |
-| Eval `T` | `20261211-025419_predict_ds_rfdetr_m-T-orig-colab-s0-cb-strat-qbc-div_10000` | — | **`ok`** | **Test `T` `mAP = 0,2860`**, `AP50 = 0,5142` · 136,3 s |
+| Run | Mô tả | Chặng nối tiếp | Kết quả Val `V` & Test `T` |
+|---|---|---|---|
+| **`CB-Strat-QBC-Div-s0`** | Bộ chọn tối ưu v3 (`10.000` ảnh, `223.014` box) | 5 chặng (`Ep 1→2→7→12→15→20`, `status: ok`) | Best Val EMA **`0,3220`** (@ ep 17) · `eval_V = 0,2882` · **Test `T` = `0,2860`** |
+| **`RND-s0` (Colab ctrl)** | Baseline ngẫu nhiên (`10.000` ảnh, `182.366` box) | 4 chặng × 5 ep (`Ep 1→5→10→15→20`, `status: ok`) | Best Val EMA **`0,2921`** (@ ep 9) · `eval_V = 0,2738` · **Test `T` = `0,2753`** |
 
 ---
 
@@ -78,47 +76,56 @@ Toàn bộ phần chạy GPU được đóng gói thành các notebook 1-click k
 | Optimizer & LR | `AdamW` (`fused = True`), `lr = 1e-4`, `lr_encoder = 1,5e-4`, `lr_vit_layer_decay = 0,8`, `lr_component_decay = 0,7`, `weight_decay = 1e-4`, `clip_max_norm = 0,1` |
 | Lịch huấn luyện | **`20` epochs** (`12.500` steps), Step LR `lr_drop = 15` (`×0,1` từ epoch 16), `batch_size = 4 × grad_accum = 4` = **effective batch `16`**, AMP FP16, `seed = 0` |
 | EMA & Inference | `use_ema = True` (`ema_decay = 0,993`, `ema_tau = 100`), `t_low = 0,05`, `top_n = 300` |
-| Tài nguyên & Tốc độ (Tesla T4) | VRAM train tối đa **`4,13 GB`** · VRAM eval **`0,84 GB`** · Tốc độ suy luận **`58,26 img/s` (`17,0 ms/ảnh`)** |
+| Tài nguyên & Tốc độ (Tesla T4) | VRAM train tối đa **`4,13 GB`** · VRAM eval **`0,84 GB`** · Tốc độ suy luận **`58,26 img/s` (`17,0 ms/ảnh`)** *(RND-s0: `54,25 img/s`)* |
 
 ---
 
-## 5. Bảng So sánh Chi tiết & Biểu đồ
+## 5. Bảng So sánh Chi tiết, Kiểm định Thống kê & Biểu đồ
 
-### 5.1. Trên Test `T` (7.943 ảnh, 10 lớp) — Tất cả cùng model `RF-DETR-M @ 576px`, 20/20 epoch
+### 5.1. Tổng hợp trên Test `T` (7.943 ảnh, 10 lớp) — Tất cả cùng `RF-DETR-M @ 576px`, 20/20 epoch
 
-| Phương pháp / Run | `mAP@[.5:.95]` | `AP50` | `AP75` | `AP_small` | Chênh tuyệt đối vs `RND` TB | Tăng tương đối vs `RND` TB | Tổng box GT |
+| Phương pháp / Run | `mAP@[.5:.95]` | `AP50` | `AP75` | `AP_small` | Chênh tuyệt đối vs `RND-s0 (Colab)` | Tăng tương đối vs `RND-s0` | Tổng box GT |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `RND-s0` | `0,2763` | — | — | — | `+0,08 pp` | `+0,29%` | `182.366` |
-| `RND-s1` | `0,2748` | — | — | — | `-0,07 pp` | `-0,25%` | `183.836` |
-| `RND-s2` | `0,2755` | — | — | — | `0,00 pp` | `0,00%` | `183.934` |
-| `RND` TB (3 seed) | **`0,2755`** | — | — | — | gốc | gốc | `183.379` |
-| `CMT-DIV-s1` | `0,2785` | — | — | — | `+0,30 pp` | `+1,09%` | `237.558` |
-| `CMT-DIV-s0` *(tốt nhất v2)* | **`0,2812`** | — | — | — | `+0,57 pp` | `+2,07%` | `237.558` |
-| `CMT-DIV` TB (2 seed) | **`0,2799`** | — | — | — | `+0,44 pp` | `+1,60%` | `237.558` |
-| **`CB-Strat-QBC-Div` (Của tôi)** | **`0,2860`** | **`0,5142`** | **`0,2652`** | **`0,0971`** | **`+1,05 pp`** | **`+3,82%`** | **`223.014` (`-6,12%`)** |
-
-- Hiệu quả Active Learning (mức kéo vượt `RND` TB): phương pháp mới đạt **`+1,05 pp`**, cao gấp **`~2,4×`** so với `CMT-DIV` TB (`+0,44 pp`) và **`~1,85×`** so với `CMT-DIV-s0` (`+0,57 pp`).
-- Biên độ vượt `RND` TB (`+1,05 pp`) gấp **~14 lần** độ lệch chuẩn giữa 3 seed `RND` (`~0,075 pp`).
+| **`RND-s0` (Colab đối chứng)** | **`0,2753`** | `0,5006` | `0,2562` | `0,0903` | gốc | gốc | `182.366` |
+| `RND` TB (v2, 3 seed) | **`0,2755`** | — | — | — | `+0,02 pp` | `+0,07%` | `183.379` |
+| `CMT-DIV` TB (v2, 2 seed) | **`0,2799`** | — | — | — | `+0,46 pp` | `+1,67%` | `237.558` |
+| `CMT-DIV-s0` *(tốt nhất v2)* | **`0,2812`** | — | — | — | `+0,59 pp` | `+2,14%` | `237.558` |
+| **`CB-Strat-QBC-Div` (Của tôi)** | **`0,2860`** | **`0,5142`** | **`0,2652`** | **`0,0971`** | **`+1,07 pp`** | **`+3,89%`** | **`223.014` (`-6,12%`)** |
 
 ![So sánh mAP trên Test T](docs/analysis/v3_eval/test_t_comparison.png)
 
-### 5.2. Chi tiết AP từng lớp trên Test `T` & Đường cong 20 Epoch
+### 5.2. Kiểm định Paired Bootstrap 1.000× & Lát cắt Miền (`T`, Thắng 4/4 Lát cắt)
 
-| Lớp | Test `T` Epoch 2/20 | **Test `T` Final 20/20 ep** | Tiến bộ (`Ep 2 → 20`) | Val `V` (`eval_V`, 2.018 ảnh) |
-|---|---:|---:|---:|---:|
-| `pedestrian` | `0,2840` | **`0,2972`** | `+1,32 pp` | `0,2908` |
-| `rider` | `0,2346` | **`0,2458`** | `+1,12 pp` | `0,2044` |
-| `car` | `0,4327` | **`0,4483`** | `+1,56 pp` | `0,4549` |
-| `truck` | `0,3733` | **`0,3994`** | `+2,61 pp` | `0,3896` |
-| `bus` | `0,3998` | **`0,4140`** | `+1,42 pp` | `0,4385` |
-| `train` | `0,0000` | **`0,0001`** | `+0,01 pp` | `0,0375` |
-| `motorcycle` | `0,2111` | **`0,2381`** | `+2,70 pp` | `0,2460` |
-| `bicycle` | `0,2261` | **`0,2473`** | `+2,12 pp` | `0,2533` |
-| `traffic light` | `0,2037` | **`0,2269`** | `+2,32 pp` | `0,2242` |
-| `traffic sign` | `0,3199` | **`0,3431`** | `+2,32 pp` | `0,3425` |
-| **Mean (`mAP@[.5:.95]`)** | `0,2685` | **`0,2860`** | **`+1,75 pp`** | `0,2882` |
+| Lát cắt trên Test `T` | `RND-s0 (Colab)` | **`CB-Strat-QBC-Div` (Của tôi)** | Chênh (`pp`) | Tăng tương đối | Kiểm định 1.000× Paired Bootstrap |
+|---|---:|---:|---:|---:|---|
+| **Overall (`7.943` ảnh)** | `0,2753` | **`0,2860`** | **`+1,07 pp`** | **`+3,89%`** | **Mean `Δ = +1,06 pp` · 95% CI `[+0,73, +1,39] pp` · `p = 0,0000`** *(Đạt α = 0,05)* |
+| **`Night` (`3.124` ảnh đêm)** | `0,2519` | **`0,2572`** | **`+0,53 pp`** | **`+2,10%`** | Mean `Δ = +0,55 pp` · 95% CI `[-0,17, +1,24] pp` · `p = 0,0580` *(Thắng 94,2% mẫu)* |
+| **`Daytime` (ban ngày)** | `0,2873` | **`0,2988`** | **`+1,15 pp`** | **`+4,02%`** | Thắng vượt trội |
+| **`Rainy / Snowy` (mưa/tuyết)** | `0,2716` | **`0,2738`** | **`+0,22 pp`** | **`+0,81%`** | Thắng ổn định |
+| **`Dense Top 10%` (đông nhất)** | `0,2448` | **`0,2552`** | **`+1,04 pp`** | **`+4,24%`** | Vượt trội cảnh mật độ cao |
+| **`AP_small` / `AP_medium` / `AP_rare`** | `0,0903` / `0,3180` / `0,1703` | **`0,0971` / `0,3330` / `0,1828`** | **`+0,68` / `+1,51` / `+1,26 pp`** | **`+7,56%` / `+4,74%` / `+7,39%`** | Vật thể nhỏ & lớp hiếm bứt phá mạnh |
 
-![Per-class AP trên Test T](docs/analysis/v3_eval/per_class_ap_T.png)
+![So sánh lát cắt miền trên Test T](docs/analysis/v3_eval/slice_comparison.png)
+
+### 5.3. Chi tiết AP từng lớp trên Test `T` (Thắng 9/10 Lớp vs `RND-s0`) & Đường cong 20 Epoch
+
+| Lớp | `RND-s0 (Colab)` | **Test `T` (`CB-Strat-QBC-Div`)** | Chênh vs `RND-s0` | Tăng tương đối | Val `V` (`CB-Strat`) |
+|---|---:|---:|---:|---:|---:|
+| `pedestrian` | `0,2852` | **`0,2972`** | **`+1,20 pp`** | `+4,20%` | `0,2908` |
+| `rider` *(hiếm)* | `0,2270` | **`0,2458`** | **`+1,88 pp`** | **`+8,28%`** | `0,2044` |
+| `car` | `0,4454` | **`0,4483`** | **`+0,29 pp`** | `+0,65%` | `0,4549` |
+| `truck` | `0,3942` | **`0,3994`** | **`+0,53 pp`** | `+1,34%` | `0,3896` |
+| `bus` | `0,3983` | **`0,4140`** | **`+1,57 pp`** | `+3,94%` | `0,4385` |
+| `train` *(cực hiếm)* | `0,0015` | `0,0001` | `-0,14 pp` | — | `0,0375` |
+| `motorcycle` *(hiếm)* | `0,2155` | **`0,2381`** | **`+2,26 pp`** | **`+10,49%`** | `0,2460` |
+| `bicycle` *(hiếm)* | `0,2370` | **`0,2473`** | **`+1,03 pp`** | `+4,34%` | `0,2533` |
+| `traffic light` | `0,2148` | **`0,2269`** | **`+1,21 pp`** | `+5,62%` | `0,2242` |
+| `traffic sign` | `0,3341` | **`0,3431`** | **`+0,90 pp`** | `+2,69%` | `0,3425` |
+| **Mean (`mAP@[.5:.95]`)** | **`0,2753`** | **`0,2860`** | **`+1,07 pp`** | **`+3,89%`** | **`0,2882`** |
+
+![So sánh AP từng lớp vs RND-s0 trên Test T](docs/analysis/v3_eval/per_class_ap.png)
+
+![Per-class AP Epoch 2 vs Epoch 20 trên Test T](docs/analysis/v3_eval/per_class_ap_T.png)
 
 ![Đường cong huấn luyện 20 epoch](docs/analysis/v3_eval/training_curve_20ep.png)
 
@@ -130,14 +137,14 @@ Toàn bộ phần chạy GPU được đóng gói thành các notebook 1-click k
 |---|---|---|
 | Chọn ảnh & Chấm điểm v3 | [`src/hardsel/scoring/advanced.py`](src/hardsel/scoring/advanced.py), [`src/hardsel/selection/stratified.py`](src/hardsel/selection/stratified.py), [`scripts/21_score_v3.py`](scripts/21_score_v3.py), [`scripts/31_select_v3.py`](scripts/31_select_v3.py) | Chấm điểm bất đồng cân bằng lớp hiếm + TTA + phân tầng sáng/tối + chọn cụm DINOv2 |
 | Adapter & Safe Checkpoint | [`src/hardsel/models/yoloworld_adapter.py`](src/hardsel/models/yoloworld_adapter.py), [`src/hardsel/models/common.py`](src/hardsel/models/common.py), [`src/hardsel/models/rfdetr_adapter.py`](src/hardsel/models/rfdetr_adapter.py) | Tích hợp YOLO-World-L, tải checkpoint kiểm tra byte+ZIP, tạm dừng theo chặng `MAX_EPOCHS_THIS_SESSION` |
-| Đánh giá Thống kê | [`scripts/40_compare_eval.py`](scripts/40_compare_eval.py) | Exact COCOeval Paired Bootstrap 1.000× (nhanh gấp ~12×), `p(Δ≤0)`, `Night 95% CI`, vẽ biểu đồ lát cắt |
+| Đánh giá Thống kê | [`scripts/40_compare_eval.py`](scripts/40_compare_eval.py) | Exact COCOeval Paired Bootstrap 1.000× viết bằng NumPy thuần + đa tiến trình (`p(Δ≤0)`, `Night 95% CI`, vẽ biểu đồ lát cắt) |
 | Google Colab Pipeline | [`scripts/cloud/colab/colab_utils.py`](scripts/cloud/colab/colab_utils.py), [`notebooks/`](notebooks/), [`README_COLAB.md`](README_COLAB.md) | 1-click zero-token Colab, chia chặng 5 epoch, Shared Drive Editor check, xuất bundle zip |
-| Dữ liệu & Báo cáo | [`data/splits/selections_v3/`](data/splits/selections_v3/), [`docs/analysis/REPORT_v3.md`](docs/analysis/REPORT_v3.md), [`docs/analysis/v3_eval/`](docs/analysis/v3_eval/) | 2 bộ danh sách 10k ảnh khoá SHA-256, báo cáo đầy đủ & 3 biểu đồ PNG |
-| Unit Tests | [`tests/test_v3_pipeline.py`](tests/test_v3_pipeline.py) | **`pytest tests/ -v` → 57 passed, 1 skipped** (`test_kmeans_top_div_runs` bỏ qua khi chạy trên venv CPU) |
+| Dữ liệu & Báo cáo | [`data/splits/selections_v3/`](data/splits/selections_v3/), [`docs/analysis/REPORT_v3.md`](docs/analysis/REPORT_v3.md), [`docs/analysis/v3_eval/`](docs/analysis/v3_eval/) | 2 bộ danh sách 10k ảnh khoá SHA-256, kết quả Bootstrap (`comparison_summary.json`, `comparison_table.md`) & biểu đồ PNG |
+| Unit Tests | [`tests/test_v3_pipeline.py`](tests/test_v3_pipeline.py) | **`pytest tests/ -v` → 58 passed, 1 skipped** (bao gồm kiểm chứng bit-exact `abs <= 1e-12` của bộ tính bootstrap NumPy + đa tiến trình) |
 
 ---
 
-## 7. Link Colab 1-Click Công khai & Bước Mở rộng (100% Thống kê)
+## 7. Link Colab 1-Click Công khai & Trạng thái Hoàn thiện
 
 | Notebook | Mục đích | Mở ngay trên Google Colab (không cần token) |
 |---|---|---|
@@ -145,4 +152,4 @@ Toàn bộ phần chạy GPU được đóng gói thành các notebook 1-click k
 | [`05_resume_train_colab.ipynb`](notebooks/05_resume_train_colab.ipynb) | Resume train tiếp theo chặng 5 epoch (Shared Drive friendly) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/05_resume_train_colab.ipynb) |
 | [`06_validate_100pct_colab.ipynb`](notebooks/06_validate_100pct_colab.ipynb) | Train đối chứng `RND-s0` / `Seed 1` & chạy **Paired Bootstrap 1.000×** + lát cắt `Night / Rare / Small` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/06_validate_100pct_colab.ipynb) |
 
-- Nếu muốn bổ sung kiểm định **Paired Bootstrap 1.000×**, **`p`-value** và **95% CI cho lát cắt Ban đêm (`Night`)** lên báo cáo cuối, chỉ cần mở [`06_validate_100pct_colab.ipynb`](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/06_validate_100pct_colab.ipynb) với mặc định `TASK_MODE = "1_train_rnd_s0_and_bootstrap"` và gửi lại `yusei_results_100pct_bootstrap.zip` khi hoàn tất.
+- **Trạng thái kiểm chứng:** Đã hoàn tất 100% thực nghiệm đối chứng `RND-s0 (Colab)` (`0,2753`) vs `CB-Strat-QBC-Div` (`0,2860`), kiểm định **1.000× Paired Bootstrap Exact COCOeval** (`20261212-021054_compare_eval_T`, `p = 0,0000`, `95% CI = [+0,73, +1,39] pp`) và đầy đủ 4 lát cắt miền + 10 lớp. Nếu muốn mở rộng thêm kiểm định đa seed (`seed=1` cho `CB-Strat-QBC-Div`), có thể chạy [`06_validate_100pct_colab.ipynb`](https://colab.research.google.com/github/Yusei1708/ai20k-hardsel-optimal/blob/main/notebooks/06_validate_100pct_colab.ipynb) với `TASK_MODE = "2_train_ours_seed1_and_bootstrap"`.
